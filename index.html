@@ -10,7 +10,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,Roboto,"Segoe UI",sans-serif;overflow:hidden}
 button,select,input,textarea{font:inherit;color:inherit}
-#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:.35;background:#000}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;background:#000}
+body.camflip #cam{transform:scaleX(-1)}
 body.camsmall #cam{inset:auto;left:16px;bottom:92px;width:260px;height:146px;opacity:1;border-radius:12px;border:2px solid #ffffff55;z-index:2}
 body.camoff #cam{display:none}
 /* Teil 1: kein Text, Kamerabild hell */
@@ -40,6 +41,11 @@ body.run #idlehint{display:none}
 @keyframes blink{50%{opacity:.35}}
 
 #soon{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:#ffd60a;color:#000;font-weight:800;font-size:24px;padding:10px 22px;border-radius:999px;z-index:5;display:none}
+#go{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;display:none;flex-direction:column;align-items:center;gap:6px;background:#ffd60a;color:#000;border:0;border-radius:24px;padding:26px 44px;font:800 34px system-ui,Roboto,sans-serif;cursor:pointer;box-shadow:0 10px 40px #000a;animation:pulse 1.4s ease-in-out infinite}
+#go small{font-size:17px;font-weight:600}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.05)}}
+body.wait #go{display:flex}
+body:not(.wait) .waitonly{display:none}
 #flash{position:fixed;inset:0;border:10px solid #ffd60a;pointer-events:none;z-index:6;opacity:0;transition:opacity .6s}
 #flash.on{opacity:1;transition:none}
 
@@ -101,7 +107,7 @@ input[type=range]{width:100%;height:36px}
 </div>
 <div id="focus"></div>
 <div id="paused">Text angehalten: zum Weiterlaufen tippen</div>
-<div id="idlehint">Vorschau des Vorlese-Texts. Bei der Aufnahme bleibt er während der ersten 8 Minuten ausgeblendet.</div>
+<div id="idlehint">Vorschau des Vorlese-Texts. Bei der Aufnahme bleibt er ausgeblendet, bis du nach den 8 Minuten „Teil 2 starten“ antippst.</div>
 
 <div id="clock">
   <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -117,12 +123,13 @@ input[type=range]{width:100%;height:36px}
 
 <div id="soon"></div>
 <div id="flash"></div>
+<button id="go" type="button">Teil 2 starten<small>Uhr (4 Min.) und Text beginnen</small></button>
 <div id="recind"><i></i><span id="rectime">0:00</span></div>
 
 <div id="bar">
   <button class="b" id="recbtn" type="button">Aufnahme starten</button>
   <button class="b idle" id="practbtn" type="button">Text probelesen</button>
-  <button class="b busy p0only" id="nextbtn" type="button">Text jetzt zeigen</button>
+  <button class="b busy waitonly on" id="nextbtn" type="button">Teil 2 starten</button>
   <button class="b busy p1only" id="scrollbtn" type="button">Text anhalten</button>
   <div class="grp p1only">
     <button class="b" id="slow" type="button" aria-label="Langsamer">−</button>
@@ -132,6 +139,7 @@ input[type=range]{width:100%;height:36px}
   </div>
   <div class="grp p1only"><button class="b" id="small" type="button" aria-label="Schrift kleiner">A−</button><span><small>Schrift</small><b id="fsv">44</b></span><button class="b" id="big" type="button" aria-label="Schrift grösser">A+</button></div>
   <div class="sp"></div>
+  <button class="b" id="camflipbtn" type="button" aria-pressed="false">Vorschau spiegeln</button>
   <button class="b" id="clipsbtn" type="button">Videos (0)</button>
   <button class="b idle" id="setbtn" type="button">Einstellungen</button>
   <button class="b" id="fsbtn" type="button">Vollbild</button>
@@ -176,9 +184,12 @@ input[type=range]{width:100%;height:36px}
         <label for="focusp">Höhe der Lesemarke (je höher, desto näher an der Kamera)</label><input type="range" id="focusp" min="5" max="60">
         <label class="chk"><input type="checkbox" id="mirror"> Text horizontal spiegeln (für Teleprompter-Glas)</label>
         <label class="chk"><input type="checkbox" id="flip"> Text vertikal spiegeln</label>
+        <label class="chk"><input type="checkbox" id="camflip"> Kamerabild auf dem Bildschirm spiegeln (wie ein Spiegel)</label>
+        <label class="chk"><input type="checkbox" id="recflip"> Aufgenommenes Video spiegeln</label>
+        <p class="note">Ohne Haken ist das Video seitenrichtig: Schrift auf Arbeitsblättern, die du in die Kamera hältst, ist im Video normal lesbar. Den Haken bei „Video spiegeln“ nur setzen, wenn die Schrift im fertigen Video verkehrt erscheint.</p>
       </div>
     </div>
-    <p class="note">Ablauf: „Aufnahme starten“ → Countdown → 8 Minuten Aufnahme ohne Text → der Text erscheint und läuft 4 Minuten → Ende nach 12 Minuten, ein Video. Mit „Text probelesen“ übst du nur die 4 Minuten mit Text, ohne Aufnahme.</p>
+    <p class="note">Ablauf: „Aufnahme starten“ → Countdown → 8 Minuten Aufnahme ohne Text → die Aufnahme läuft weiter, bis du „Teil 2 starten“ antippst → erst dann beginnen die 4-Minuten-Uhr und der Text → Ende nach 12 Minuten, ein Video. Mit „Text probelesen“ übst du nur die 4 Minuten mit Text, ohne Aufnahme.</p>
   </div>
 </div>
 
@@ -200,7 +211,7 @@ Tippe unten auf „Einstellungen“ und ersetze diesen Text durch deinen eigenen
 Während der ersten 8 Minuten der Aufnahme ist kein Text zu sehen. Danach erscheint der Text hier und läuft so schnell, dass er genau nach 4 Minuten fertig ist.
 
 Wenn du kurz anhältst, läuft der Rest automatisch etwas schneller.`;
-const D={text:SAMPLE,m1:8,m2:4,autosp:true,auto:true,warn:true,beep:false,save:true,cam:'bg',camop:35,q:'1080',cd:3,fs:44,lh:1.4,col:900,focus:18,mirror:false,flip:false,speed:40};
+const D={text:SAMPLE,m1:8,m2:4,autosp:true,auto:true,warn:true,beep:false,save:true,cam:'bg',camop:35,q:'1080',cd:3,fs:44,lh:1.4,col:900,focus:18,mirror:false,flip:false,camflip:false,recflip:false,speed:40};
 let S;
 try{S=Object.assign({},D,JSON.parse(localStorage.getItem('teleprompter2')||'{}'))}catch(e){S=Object.assign({},D)}
 const store=()=>{try{localStorage.setItem('teleprompter2',JSON.stringify(S))}catch(e){}};
@@ -209,7 +220,8 @@ const cam=$('#cam'),prompter=$('#prompter'),textEl=$('#text'),pb=$('#text .pb'),
 let stream=null,rec=null,mime='',clips=[];
 let running=false,recording=false,practice=false,phase=0,phaseStart=0,runStart=0,phaseEnded=false,warned=false;
 let pos=0,scrolling=false,dragging=false,last=performance.now(),curSpeed=0;
-let wake=null,actx=null;
+let wake=null,actx=null,waiting=false;
+let mc=null,mctx=null,mirrorOn=false,lastDraw=0;
 const body=document.body;
 
 /* ---------- Darstellung ---------- */
@@ -220,6 +232,8 @@ function apply(){
   body.classList.toggle('camoff',S.cam==='off');
   body.classList.toggle('mirror',!!S.mirror);
   body.classList.toggle('flip',!!S.flip);
+  body.classList.toggle('camflip',!!S.camflip);
+  $('#camflipbtn').classList.toggle('on',!!S.camflip);$('#camflipbtn').setAttribute('aria-pressed',!!S.camflip);
   cam.style.opacity=S.cam==='bg'?S.camop/100:'';
   $('#fsv').textContent=S.fs;
   $('#autobtn').classList.toggle('on',!!S.autosp);$('#autobtn').setAttribute('aria-pressed',!!S.autosp);
@@ -278,10 +292,11 @@ function frame(t){
     $('#rectime').textContent=(practice?'Probe ':'REC ')+fmt((now-runStart)/1000);
     if(rem>0)setClock(rem/d,rem,false);else setClock(0,-rem,true);
     if(phase===0){
-      if(S.warn&&rem<=10&&rem>0){$('#soon').style.display='block';$('#soon').textContent='Text kommt in '+Math.ceil(rem)+' s';warned=true}
-      if(rem<=0)enterText();
+      if(S.warn&&rem<=10&&rem>0){$('#soon').style.display='block';$('#soon').textContent='Noch '+Math.ceil(rem)+' s bis Teil 2';warned=true}
+      if(rem<=0&&!phaseEnded){phaseEnded=true;waitForPart2()}
     }else if(rem<=0&&!phaseEnded){phaseEnded=true;textEnd()}
   }
+  if(mirrorOn&&cam.readyState>=2&&t-lastDraw>=30){lastDraw=t;mctx.setTransform(-1,0,0,1,mc.width,0);mctx.drawImage(cam,0,0,mc.width,mc.height)}
   if(scrolling&&!dragging&&running&&phase===1){
     if(S.autosp){
       const left=rem-2,dist=endPos()-pos;
@@ -300,8 +315,14 @@ function setPhase(p){
   body.classList.toggle('p0',running&&p===0);
   drawDial(p);
 }
+function waitForPart2(){
+  waiting=true;body.classList.add('wait');
+  $('#soon').style.display='block';$('#soon').textContent='8 Minuten vorbei: Aufnahme läuft weiter';
+  flash();signal();
+}
 function enterText(){
   if(!running||phase!==0)return;
+  waiting=false;body.classList.remove('wait');
   $('#soon').style.display='none';
   setPhase(1);pos=0;scrolling=true;body.classList.remove('spause');
   flash();signal();updateButtons();
@@ -341,11 +362,19 @@ function startRec(){
   const opts={videoBitsPerSecond:S.q==='1080'?5000000:2500000,audioBitsPerSecond:128000};
   if(mime)opts.mimeType=mime;
   let r;
-  try{r=new MediaRecorder(stream,opts)}catch(e){r=new MediaRecorder(stream)}
+  let src=stream;
+  if(S.recflip){
+    const st=stream.getVideoTracks()[0].getSettings();
+    mc=document.createElement('canvas');mc.width=st.width||cam.videoWidth||1280;mc.height=st.height||cam.videoHeight||720;
+    mctx=mc.getContext('2d');mirrorOn=true;lastDraw=0;
+    src=new MediaStream([...mc.captureStream(30).getVideoTracks(),...stream.getAudioTracks()]);
+  }
+  try{r=new MediaRecorder(src,opts)}catch(e){r=new MediaRecorder(src)}
   rec=r;
   const started=new Date(),my=[];
   r.ondataavailable=e=>{if(e.data&&e.data.size)my.push(e.data)};
   r.onstop=()=>{
+    if(src!==stream)src.getVideoTracks().forEach(t=>t.stop());
     const type=r.mimeType||mime||'video/webm';
     const blob=new Blob(my,{type});
     const ext=type.includes('mp4')?'mp4':'webm';
@@ -380,8 +409,8 @@ async function startAll(isPractice){
 }
 function stopAll(){
   if(rec&&rec.state!=='inactive')rec.stop();
-  rec=null;running=recording=practice=false;scrolling=false;
-  body.classList.remove('run','rec','practice','p0','spause');
+  rec=null;running=recording=practice=false;scrolling=false;waiting=false;mirrorOn=false;
+  body.classList.remove('run','rec','practice','p0','spause','wait');
   $('#soon').style.display='none';
   $('#recbtn').textContent='Aufnahme starten';
   try{wake&&wake.release()}catch(e){}wake=null;
@@ -433,6 +462,8 @@ function manual(delta){
 $('#recbtn').onclick=()=>running?stopAll():startAll(false);
 $('#practbtn').onclick=()=>startAll(true);
 $('#nextbtn').onclick=enterText;
+$('#go').onclick=enterText;
+$('#camflipbtn').onclick=()=>{S.camflip=!S.camflip;apply()};
 $('#scrollbtn').onclick=toggleScroll;
 $('#slow').onclick=()=>manual(-5);
 $('#fast').onclick=()=>manual(5);
@@ -459,7 +490,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* Einstellungen */
-const fields={text:'txt',m1:'m1',m2:'m2',autosp:'autosp',auto:'auto',warn:'warn',beep:'beep',save:'save',cam:'cammode',camop:'camop',q:'q',cd:'cd_s',lh:'lh',col:'col',focus:'focusp',mirror:'mirror',flip:'flip'};
+const fields={text:'txt',m1:'m1',m2:'m2',autosp:'autosp',auto:'auto',warn:'warn',beep:'beep',save:'save',cam:'cammode',camop:'camop',q:'q',cd:'cd_s',lh:'lh',col:'col',focus:'focusp',mirror:'mirror',flip:'flip',camflip:'camflip',recflip:'recflip'};
 function txtInfo(){
   const w=(S.text.trim().match(/\S+/g)||[]).length,wpm=Math.round(w/S.m2);
   $('#txtinfo').textContent=`${w} Wörter → ${wpm} Wörter pro Minute in ${String(S.m2).replace('.',',')} Min. (angenehm vorlesen: etwa 110–150)`;
